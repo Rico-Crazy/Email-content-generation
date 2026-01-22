@@ -1,0 +1,31 @@
+# Environment variables (contains API keys)
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+.venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Output files
+generated_emails_*.xlsx
+midastoy_*.xlsx
+test_*.xlsx
+
+# Temporary files
+*.tmp
+*.temp
