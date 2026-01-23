@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import * as XLSX from 'xlsx';
 import { Customer, GeneratedEmail, VALID_IDENTITIES } from '@/lib/types';
-import { generateEmailsForCustomer } from '@/lib/emailGenerator';
+import { generateEmailForCustomer } from '@/lib/emailGenerator';
 
 export const maxDuration = 300; // 5 minutes for Vercel
 
@@ -11,6 +11,16 @@ export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData();
     const file = formData.get('file') as File;
+    const phaseStr = formData.get('phase') as string;
+    const phase = parseInt(phaseStr) || 1;
+
+    // Validate phase
+    if (phase < 1 || phase > 4) {
+      return NextResponse.json(
+        { error: 'Invalid phase. Must be 1, 2, 3, or 4' },
+        { status: 400 }
+      );
+    }
 
     if (!file) {
       return NextResponse.json(
@@ -81,7 +91,7 @@ export async function POST(request: NextRequest) {
         const total = customers.length;
 
         // Send initial progress
-        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'start', total })}\n\n`));
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'start', total, phase })}\n\n`));
 
         for (let i = 0; i < customers.length; i++) {
           const customer = customers[i];
@@ -94,8 +104,8 @@ export async function POST(request: NextRequest) {
             email: customer.email
           })}\n\n`));
 
-          const emails = await generateEmailsForCustomer(customer, baseDate);
-          allEmails.push(...emails);
+          const email = await generateEmailForCustomer(customer, phase, baseDate);
+          allEmails.push(email);
         }
 
         // Generate Excel output
@@ -126,7 +136,7 @@ export async function POST(request: NextRequest) {
         controller.enqueue(encoder.encode(`data: ${JSON.stringify({
           type: 'complete',
           file: excelBuffer,
-          filename: `midastoy_emails_${Date.now()}.xlsx`
+          filename: `midastoy_emails_phase${phase}_${Date.now()}.xlsx`
         })}\n\n`));
 
         controller.close();

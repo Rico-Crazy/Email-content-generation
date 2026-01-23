@@ -1,65 +1,63 @@
 import { Customer, GeneratedEmail } from './types';
 import { buildEmailPrompt, getSubjectLine } from './prompts';
-import { getOptimalSendDate, FOLLOW_UP_INTERVALS } from './dateUtils';
+import { getOptimalSendDate } from './dateUtils';
 import { generateEmail } from './aiService';
 
-export async function generateEmailsForCustomer(
+// Single phase intervals (days from now)
+const PHASE_INTERVALS: Record<number, number> = {
+  1: 1,  // Day 1
+  2: 3,  // Day 3
+  3: 7,  // Day 7
+  4: 14  // Day 14 (final push)
+};
+
+export async function generateEmailForCustomer(
   customer: Customer,
-  baseDate: Date,
-  onProgress?: (phase: number) => void
-): Promise<GeneratedEmail[]> {
-  const emails: GeneratedEmail[] = [];
+  phase: number,
+  baseDate: Date
+): Promise<GeneratedEmail> {
+  const interval = PHASE_INTERVALS[phase] || 1;
 
-  for (let i = 0; i < FOLLOW_UP_INTERVALS.length; i++) {
-    const phase = i + 1;
-    const interval = FOLLOW_UP_INTERVALS[i];
+  // Generate subject line
+  const subject = getSubjectLine(
+    customer.identity,
+    phase,
+    customer.contact_name
+  );
 
-    if (onProgress) {
-      onProgress(phase);
-    }
+  // Generate email body
+  const prompt = buildEmailPrompt(
+    customer.contact_name,
+    customer.identity,
+    phase
+  );
 
-    // Generate subject line
-    const subject = getSubjectLine(
-      customer.identity,
-      phase,
-      customer.contact_name
-    );
-
-    // Generate email body
-    const prompt = buildEmailPrompt(
-      customer.contact_name,
-      customer.identity,
-      phase
-    );
-
-    let body: string;
-    try {
-      body = await generateEmail(prompt);
-    } catch (error) {
-      body = `[Generation failed: ${error}]`;
-    }
-
-    // Calculate optimal send date
-    const sendDateTime = getOptimalSendDate(baseDate, interval);
-
-    emails.push({
-      email: customer.email,
-      contactName: customer.contact_name,
-      identity: customer.identity,
-      phase,
-      subject,
-      body,
-      sendDate: sendDateTime.date,
-      sendTime: sendDateTime.time,
-      dayOfWeek: sendDateTime.dayOfWeek
-    });
+  let body: string;
+  try {
+    body = await generateEmail(prompt);
+  } catch (error) {
+    body = `[Generation failed: ${error}]`;
   }
 
-  return emails;
+  // Calculate optimal send date
+  const sendDateTime = getOptimalSendDate(baseDate, interval);
+
+  return {
+    email: customer.email,
+    contactName: customer.contact_name,
+    identity: customer.identity,
+    phase,
+    subject,
+    body,
+    sendDate: sendDateTime.date,
+    sendTime: sendDateTime.time,
+    dayOfWeek: sendDateTime.dayOfWeek
+  };
 }
 
 export async function generateAllEmails(
   customers: Customer[],
+  phase: number,
   onProgress?: (current: number, total: number, email: string) => void
 ): Promise<GeneratedEmail[]> {
   const baseDate = new Date();
@@ -73,8 +71,8 @@ export async function generateAllEmails(
       onProgress(i + 1, total, customer.email);
     }
 
-    const emails = await generateEmailsForCustomer(customer, baseDate);
-    allEmails.push(...emails);
+    const email = await generateEmailForCustomer(customer, phase, baseDate);
+    allEmails.push(email);
   }
 
   return allEmails;

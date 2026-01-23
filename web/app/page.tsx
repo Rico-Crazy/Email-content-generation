@@ -8,8 +8,16 @@ interface Progress {
   email: string;
 }
 
+const PHASE_OPTIONS = [
+  { value: 1, label: 'Phase 1 - Ice Breaker', description: 'Build trust and brand awareness' },
+  { value: 2, label: 'Phase 2 - Engagement', description: 'Drive website traffic' },
+  { value: 3, label: 'Phase 3 - Conversion', description: 'Get reply or first order' },
+  { value: 4, label: 'Phase 4 - Final Push', description: 'Last follow-up, maximize conversion' },
+];
+
 export default function Home() {
   const [file, setFile] = useState<File | null>(null);
+  const [phase, setPhase] = useState<number>(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -53,6 +61,7 @@ export default function Home() {
     try {
       const formData = new FormData();
       formData.append('file', file);
+      formData.append('phase', phase.toString());
 
       const response = await fetch('/api/generate', {
         method: 'POST',
@@ -143,69 +152,101 @@ export default function Home() {
           MidasToy Email Generator
         </h1>
         <p className="text-gray-600 text-lg">
-          Upload your customer list to generate personalized follow-up emails
+          Upload your customer list and select a phase to generate personalized emails
         </p>
       </div>
 
-      {/* Upload Area */}
-      <div
-        className={`border-2 border-dashed rounded-xl p-12 text-center transition-all ${
-          file
-            ? 'border-green-400 bg-green-50'
-            : 'border-gray-300 hover:border-blue-400 hover:bg-blue-50'
-        }`}
-        onDrop={handleDrop}
-        onDragOver={handleDragOver}
-      >
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".xlsx,.xls,.csv"
-          onChange={handleFileChange}
-          className="hidden"
-          id="file-upload"
-        />
-
-        {file ? (
-          <div>
-            <div className="text-green-600 mb-4">
-              <svg className="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </div>
-            <p className="text-lg font-medium text-gray-800">{file.name}</p>
-            <p className="text-gray-500 mt-1">
-              {(file.size / 1024).toFixed(1)} KB
-            </p>
+      {/* Phase Selection */}
+      <div className="mb-8 bg-white rounded-xl p-6 shadow-sm border">
+        <h3 className="font-semibold text-gray-800 mb-4 flex items-center">
+          <span className="bg-blue-100 text-blue-700 w-8 h-8 rounded-full flex items-center justify-center mr-3 text-sm font-bold">1</span>
+          Select Email Phase
+        </h3>
+        <div className="grid md:grid-cols-2 gap-3">
+          {PHASE_OPTIONS.map((option) => (
             <button
-              onClick={() => {
-                setFile(null);
-                if (fileInputRef.current) fileInputRef.current.value = '';
-              }}
-              className="mt-4 text-red-500 hover:text-red-700 text-sm"
+              key={option.value}
+              onClick={() => setPhase(option.value)}
+              className={`p-4 rounded-lg border-2 text-left transition-all ${
+                phase === option.value
+                  ? 'border-blue-500 bg-blue-50'
+                  : 'border-gray-200 hover:border-blue-300'
+              }`}
             >
-              Remove file
+              <div className={`font-medium ${phase === option.value ? 'text-blue-700' : 'text-gray-800'}`}>
+                {option.label}
+              </div>
+              <div className="text-sm text-gray-500 mt-1">{option.description}</div>
             </button>
-          </div>
-        ) : (
-          <label htmlFor="file-upload" className="cursor-pointer">
-            <div className="text-gray-400 mb-4">
-              <svg className="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-              </svg>
+          ))}
+        </div>
+      </div>
+
+      {/* Upload Area */}
+      <div className="mb-8">
+        <h3 className="font-semibold text-gray-800 mb-4 flex items-center">
+          <span className="bg-blue-100 text-blue-700 w-8 h-8 rounded-full flex items-center justify-center mr-3 text-sm font-bold">2</span>
+          Upload Customer List
+        </h3>
+        <div
+          className={`border-2 border-dashed rounded-xl p-12 text-center transition-all ${
+            file
+              ? 'border-green-400 bg-green-50'
+              : 'border-gray-300 hover:border-blue-400 hover:bg-blue-50'
+          }`}
+          onDrop={handleDrop}
+          onDragOver={handleDragOver}
+        >
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".xlsx,.xls,.csv"
+            onChange={handleFileChange}
+            className="hidden"
+            id="file-upload"
+          />
+
+          {file ? (
+            <div>
+              <div className="text-green-600 mb-4">
+                <svg className="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <p className="text-lg font-medium text-gray-800">{file.name}</p>
+              <p className="text-gray-500 mt-1">
+                {(file.size / 1024).toFixed(1)} KB
+              </p>
+              <button
+                onClick={() => {
+                  setFile(null);
+                  if (fileInputRef.current) fileInputRef.current.value = '';
+                }}
+                className="mt-4 text-red-500 hover:text-red-700 text-sm"
+              >
+                Remove file
+              </button>
             </div>
-            <p className="text-lg font-medium text-gray-700">
-              Drop your file here or click to browse
-            </p>
-            <p className="text-gray-500 mt-2">
-              Supports Excel (.xlsx, .xls) and CSV files
-            </p>
-          </label>
-        )}
+          ) : (
+            <label htmlFor="file-upload" className="cursor-pointer">
+              <div className="text-gray-400 mb-4">
+                <svg className="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                </svg>
+              </div>
+              <p className="text-lg font-medium text-gray-700">
+                Drop your file here or click to browse
+              </p>
+              <p className="text-gray-500 mt-2">
+                Supports Excel (.xlsx, .xls) and CSV files
+              </p>
+            </label>
+          )}
+        </div>
       </div>
 
       {/* Download Template */}
-      <div className="mt-8 flex justify-center">
+      <div className="mb-8 flex justify-center">
         <a
           href="/api/template"
           download="midastoy_email_template.xlsx"
@@ -219,7 +260,7 @@ export default function Home() {
       </div>
 
       {/* File Format Info */}
-      <div className="mt-8 bg-gray-50 rounded-xl p-6">
+      <div className="mb-8 bg-gray-50 rounded-xl p-6">
         <h3 className="font-semibold text-gray-800 mb-3">Required Columns:</h3>
         <div className="grid md:grid-cols-3 gap-4 text-sm">
           <div className="bg-white p-3 rounded-lg border">
@@ -241,7 +282,7 @@ export default function Home() {
 
       {/* Error Message */}
       {error && (
-        <div className="mt-6 bg-red-50 border border-red-200 rounded-xl p-4 text-red-700">
+        <div className="mb-6 bg-red-50 border border-red-200 rounded-xl p-4 text-red-700">
           <p className="font-medium">Error</p>
           <p className="text-sm mt-1">{error}</p>
         </div>
@@ -249,18 +290,18 @@ export default function Home() {
 
       {/* Success Message */}
       {success && (
-        <div className="mt-6 bg-green-50 border border-green-200 rounded-xl p-4 text-green-700">
+        <div className="mb-6 bg-green-50 border border-green-200 rounded-xl p-4 text-green-700">
           <p className="font-medium">Success!</p>
-          <p className="text-sm mt-1">Your emails have been generated and downloaded.</p>
+          <p className="text-sm mt-1">Your Phase {phase} emails have been generated and downloaded.</p>
         </div>
       )}
 
       {/* Progress Bar */}
       {loading && progress && (
-        <div className="mt-6 bg-blue-50 border border-blue-200 rounded-xl p-4">
+        <div className="mb-6 bg-blue-50 border border-blue-200 rounded-xl p-4">
           <div className="flex justify-between items-center mb-2">
             <span className="text-sm font-medium text-blue-700">
-              Generating emails...
+              Generating Phase {phase} emails...
             </span>
             <span className="text-sm text-blue-600">
               {progress.current} / {progress.total} ({progressPercent}%)
@@ -281,7 +322,7 @@ export default function Home() {
       )}
 
       {/* Generate Button */}
-      <div className="mt-8 text-center">
+      <div className="text-center">
         <button
           onClick={handleSubmit}
           disabled={!file || loading}
@@ -300,14 +341,18 @@ export default function Home() {
               Generating...
             </span>
           ) : (
-            'Generate Emails'
+            `Generate Phase ${phase} Emails`
           )}
         </button>
+        <p className="text-gray-500 text-sm mt-3">
+          This will generate 1 email per customer for Phase {phase}
+        </p>
       </div>
 
       {/* Footer */}
       <footer className="mt-16 text-center text-gray-400 text-sm">
         <p>MidasToy Email Generator - Powered by AI</p>
+        <p className="mt-1">midastoy.com</p>
       </footer>
     </main>
   );
